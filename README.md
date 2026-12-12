@@ -127,3 +127,7 @@ unset QUIZLOOM_AI_KEY QUIZLOOM_ASR_KEY
 - [Mermaid](assets/MERMAID-LICENSE.txt) — MIT
 - [vad-web](assets/vad/vad-web-LICENSE.txt) — ISC, [Silero VAD](assets/vad/silero-vad-LICENSE.txt) — MIT
 - [ONNX Runtime Web](assets/vad/onnxruntime-web-LICENSE.txt) — MIT, [제3자 고지](assets/vad/onnxruntime-ThirdPartyNotices.txt), [번들 고지](assets/vad/bundle.min.js.LICENSE.txt)
+
+---
+
+이 Readme는 GPT 6.3 Astra가 썼습니다. sftblw가 검증하지 않았습니다.
