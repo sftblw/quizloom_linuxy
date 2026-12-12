@@ -39,7 +39,9 @@ dx serve --web
 
 기본 빌드에서는 둘 다 꺼져 있습니다. 홈의 **AI · 음성 설정**에서 AI 기본 주소와 모델명을 입력하면 채팅이 열립니다. 음성 입력은 별도의 전사 주소가 필요합니다. 인증이 필요하면 서비스별 키를 `Bearer ` 접두사 없이 입력하세요. 사용자 정보, 쿼리, 프래그먼트가 없는 HTTPS 주소만 허용합니다.
 
-주소와 모델명은 기기에 저장하지만 입력한 키는 메모리에만 유지합니다. 앱 재시작이나 새로고침 후 다시 입력하세요. 같은 주소에서 키를 비워 저장하면 현재 키가 유지됩니다. 주소를 변경하면 이전 키를 전달하지 않습니다. **빌드 기본값 복원**은 입력한 설정과 음성 토글을 지웁니다. 기존 대화를 다른 서버에서 이어가면 이전 대화 내용도 해당 서버에 전송될 수 있습니다.
+**빌드할 때 주소·모델·키를 지정했다면 APK 설치 직후부터 설정 화면을 거치지 않고 사용할 수 있습니다.** 앱을 다시 열어도 재입력할 필요가 없습니다. 빌드 키 자체는 localStorage에 복사하지 않습니다.
+
+설정에서 직접 입력한 키는 주소와 함께 기기의 localStorage에 암호화 없이 저장됩니다. 공용 기기에서는 개인 키를 저장하지 마세요. 같은 주소에서 키를 비워 저장하면 현재 키가 유지됩니다. 주소를 변경하면 이전 키를 전달하지 않습니다. **빌드 기본값 복원**은 입력한 설정과 음성 토글을 지웁니다. 기존 대화를 다른 서버에서 이어가면 이전 대화 내용도 해당 서버에 전송될 수 있습니다.
 
 개인용 빌드의 초기값은 `dx` 실행 전에 셸 환경 변수로 지정할 수 있습니다. `.env`를 자동으로 읽지 않습니다. 저장된 설정이 빌드 기본값보다 우선하며, 시작 시 주소가 빌드 주소와 일치할 때만 빌드 키를 사용합니다.
 
@@ -63,7 +65,15 @@ Android SDK, NDK, JDK, Python 3, Git Bash가 필요합니다. `ANDROID_HOME`과 
 
 ```sh
 rustup target add aarch64-linux-android
+# 개인용 APK에 기본값을 넣을 때만 다음 다섯 변수를 설정합니다.
+export QUIZLOOM_AI_BASE_URL=https://example.org/v1
+export QUIZLOOM_AI_MODEL=your-model-id
+export QUIZLOOM_ASR_URL=https://example.org/v1/audio/transcriptions
+read -rsp 'AI key: ' QUIZLOOM_AI_KEY; echo
+read -rsp 'ASR key: ' QUIZLOOM_ASR_KEY; echo
+export QUIZLOOM_AI_KEY QUIZLOOM_ASR_KEY
 bash tools/build-android.sh
+unset QUIZLOOM_AI_KEY QUIZLOOM_ASR_KEY
 ```
 
 빌드 스크립트는 Dioxus가 생성한 프로젝트에 런처 리소스와 마이크 출처 검사를 적용한 뒤 Gradle을 다시 실행합니다. 첫 단계의 APK를 배포하지 마세요. 마이크 권한은 매니페스트에 선언되어 있지만 ASR 미설정 시 녹음 UI는 열리지 않습니다. 배포 서명은 저장소 밖에서 본인 키로 진행하세요.

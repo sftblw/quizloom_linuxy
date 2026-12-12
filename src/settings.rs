@@ -7,9 +7,9 @@ pub(crate) struct Services {
     pub base: String,
     pub model: String,
     pub asr: String,
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub ai_key: String,
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub asr_key: String,
 }
 
@@ -45,6 +45,24 @@ impl Services {
         Ok(())
     }
 
+    fn for_storage(&self, defaults: &Self) -> String {
+        let mut saved = self.clone();
+        if saved.base == defaults.base && saved.ai_key == defaults.ai_key {
+            saved.ai_key.clear();
+        }
+        if saved.asr == defaults.asr && saved.asr_key == defaults.asr_key {
+            saved.asr_key.clear();
+        }
+        serde_json::to_string(&saved).unwrap()
+    }
+
+    fn restore(raw: Option<&str>, defaults: Self) -> Self {
+        let Some(mut saved) = raw.and_then(|s| serde_json::from_str::<Self>(s).ok())
+            .filter(|s| s.validate().is_ok()) else { return defaults };
+        saved.retain_keys(&defaults);
+        saved
+    }
+
     fn retain_keys(&mut self, previous: &Self) {
         if self.base == previous.base && self.ai_key.is_empty() {
             self.ai_key.clone_from(&previous.ai_key);
@@ -57,14 +75,8 @@ impl Services {
 
 pub(crate) async fn load() {
     let mut ev = document::eval("let value = null; try { value = localStorage.getItem('quizloom-services'); } catch {} dioxus.send(value);");
-    if let Ok(Some(raw)) = ev.recv::<Option<String>>().await {
-        if let Ok(mut prefs) = serde_json::from_str::<Services>(&raw) {
-            if prefs.validate().is_ok() {
-                prefs.retain_keys(&Services::build());
-                *SERVICES.write() = prefs;
-            }
-        }
-    }
+    let raw = ev.recv::<Option<String>>().await.ok().flatten();
+    *SERVICES.write() = Services::restore(raw.as_deref(), Services::build());
 }
 
 pub(crate) fn reset() {
@@ -82,7 +94,7 @@ pub(crate) fn Settings(mut screen: Signal<Screen>) -> Element {
         section { class: "screen settings",
             button { class: "btn", onclick: move |_| screen.set(Screen::Home), "‹ 홈" }
             h1 { "AI · 음성 설정" }
-            p { "주소와 모델명은 기기에 저장됩니다. 입력한 키는 앱을 닫거나 새로고침하면 사라집니다. 주소를 바꾸면 기존 키가 해제됩니다." }
+            p { "빌드에 포함된 설정은 바로 사용할 수 있습니다. 직접 입력한 키는 이 기기에 암호화 없이 저장됩니다. 주소를 바꾸면 이전 키는 사용하지 않습니다." }
             form { autocomplete: "off", onsubmit: move |event| {
                 event.prevent_default();
                 let values = event.values();
@@ -94,11 +106,18 @@ pub(crate) fn Settings(mut screen: Signal<Screen>) -> Element {
                     ai_key: field("ai_key"), asr_key: field("asr_key") };
                 if let Err(msg) = next.validate() { error.set(msg); return; }
                 next.retain_keys(&SERVICES.peek());
-                let ev = document::eval("const value = await dioxus.recv(); localStorage.setItem('quizloom-services', value);");
-                let _ = ev.send(serde_json::to_string(&next).unwrap());
-                *SERVICES.write() = next;
-                crate::chat::reset_discovery();
-                screen.set(Screen::Home);
+                let defaults = Services::build();
+                next.retain_keys(&defaults);
+                spawn(async move {
+                    let mut ev = document::eval("const value = await dioxus.recv(); try { localStorage.setItem('quizloom-services', value); dioxus.send(true); } catch { dioxus.send(false); }");
+                    if ev.send(next.for_storage(&defaults)).is_err() || !matches!(ev.recv::<bool>().await, Ok(true)) {
+                        error.set("기기에 설정을 저장하지 못했습니다. 저장 공간과 권한을 확인하세요.");
+                        return;
+                    }
+                    *SERVICES.write() = next;
+                    crate::chat::reset_discovery();
+                    screen.set(Screen::Home);
+                });
             },
                 div { class: "card",
                     h2 { "AI · Responses API" }
@@ -124,13 +143,25 @@ pub(crate) fn Settings(mut screen: Signal<Screen>) -> Element {
 mod tests {
     use super::*;
     #[test]
-    fn keys_are_not_persisted_or_forwarded_to_changed_servers() {
+    fn install_and_restart_use_build_defaults_without_copying_keys() {
+        let defaults = Services::build();
+        let installed = Services::restore(None, defaults.clone());
+        assert!(installed == defaults);
+        let saved = installed.for_storage(&defaults);
+        assert!(!saved.contains("_key"));
+        assert!(Services::restore(Some(&saved), defaults.clone()) == defaults);
+    }
+
+    #[test]
+    fn personal_keys_survive_restart_and_stay_bound_to_their_servers() {
         let old = Services { base: "https://one.test/v1".into(), model: "m".into(), asr: "https://speech.test/transcribe".into(), ai_key: "private-ai".into(), asr_key: "private-asr".into() };
-        let json = serde_json::to_string(&old).unwrap();
-        assert!(!json.contains("private"));
-        let mut s: Services = serde_json::from_str(&json).unwrap();
-        s.base = "https://two.test/v1".into();
-        s.retain_keys(&old);
+        let defaults = Services { ai_key: "factory-ai".into(), asr_key: "factory-asr".into(), ..old.clone() };
+        let json = old.for_storage(&defaults);
+        let restored = Services::restore(Some(&json), defaults.clone());
+        assert!(restored == old);
+        let mut s = Services { base: "https://two.test/v1".into(), model: "m".into(), asr: old.asr.clone(), ..Default::default() };
+        s.retain_keys(&restored);
+        let mut s = Services::restore(Some(&s.for_storage(&defaults)), defaults);
         assert!(s.ai_key.is_empty());
         assert_eq!(s.asr_key, old.asr_key);
         assert!(s.voice_enabled());
