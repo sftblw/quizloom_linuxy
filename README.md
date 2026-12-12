@@ -26,6 +26,14 @@
 
 버스가 열 정거장 남았다면 **빠른 연습**을 누르세요. 10문항입니다. 한 정거장에 하나씩.
 
+## 화면 미리보기
+
+| 이어 풀기 | 정답과 해설 | 핵심 요약 |
+| :---: | :---: | :---: |
+| [![진단 문제를 이어 풀 수 있는 홈 화면](screenshots/home.png)](screenshots/home.png) | [![umask 문제의 정답과 해설](screenshots/answer.png)](screenshots/answer.png) | [![파일과 권한을 정리한 요약표](screenshots/notes.png)](screenshots/notes.png) |
+
+웹 버전을 모바일 크기(412 × 900)로 캡처했습니다. 이미지를 누르면 크게 볼 수 있습니다.
+
 ## 지원 범위
 
 공식 지원 대상은 **Android**입니다. 웹은 브라우저에서 실행할 수 있지만, 별도 배포나 기기별 호환성 지원은 하지 않습니다. Dioxus에 iOS 빌드 대상도 있지만 이 프로젝트에서는 macOS·Xcode 빌드, 서명, 마이크 권한 설정과 실기기 동작을 검증하지 않았습니다.
