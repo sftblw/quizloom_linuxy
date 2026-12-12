@@ -8,14 +8,17 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
-const BANK_JSON: &str = include_str!("../assets/sample_questions.json");
-pub(crate) const NOTES_MD: &str = include_str!("../assets/sample_notes.md");
-pub(crate) const EXAM_TITLE: &str = "정보처리기사";
+const BANK_JSON: &str = include_str!("../assets/questions.json");
+pub(crate) const NOTES_MD: &str = include_str!("../assets/notes.md");
+pub(crate) const EXAM_TITLE: &str = "리눅스마스터 2급 2차";
 const MAIN_CSS: Asset = asset!("/assets/main.css");
 
 const ROUNDS: &[(&str, &str)] = &[
-    ("sample-01", "연습 1회차"),
-    ("sample-02", "연습 2회차"),
+    ("pack-quiz", "진단 문제"),
+    ("mock-01", "모의고사 1회"),
+    ("mock-02", "모의고사 2회"),
+    ("extra-a", "추가 연습 A"),
+    ("extra-b", "추가 연습 B"),
 ];
 
 pub(crate) const EXAM_ROUNDS: &[&str] = &{
@@ -29,11 +32,8 @@ pub(crate) const EXAM_ROUNDS: &[&str] = &{
 };
 
 const SUBJECTS: &[(u8, &str)] = &[
-    (1, "소프트웨어 설계"),
-    (2, "소프트웨어 개발"),
-    (3, "데이터베이스 구축"),
-    (4, "프로그래밍 언어 활용"),
-    (5, "정보시스템 구축 관리"),
+    (1, "리눅스 운영 및 관리"),
+    (2, "리눅스 활용"),
 ];
 
 // ---------------------------------------------------------------- data model
@@ -54,7 +54,7 @@ struct Question {
 }
 
 static BANK: LazyLock<Vec<Question>> = LazyLock::new(|| {
-    serde_json::from_str(BANK_JSON).expect("valid sample_questions.json")
+    serde_json::from_str(BANK_JSON).expect("valid questions.json")
 });
 
 fn bank() -> &'static Vec<Question> {
@@ -133,8 +133,9 @@ enum Screen {
 
 async fn load_state() -> Option<AppState> {
     let mut ev = document::eval(
-        "const v = localStorage.getItem('quizloom'); dioxus.send(v);",
+        "const title = await dioxus.recv(); dioxus.send(localStorage.getItem('quizloom:' + title));",
     );
+    ev.send(EXAM_TITLE).ok()?;
     match ev.recv::<Option<String>>().await {
         Ok(Some(raw)) => serde_json::from_str(&raw).ok(),
         _ => None,
@@ -144,10 +145,10 @@ async fn load_state() -> Option<AppState> {
 pub fn persist(s: &AppState) {
     if let Ok(json) = serde_json::to_string(s) {
         let ev = document::eval(
-            "const data = await dioxus.recv();\n\
-             try { localStorage.setItem('quizloom', data); } catch (e) {}",
+            "const [title, data] = await dioxus.recv();\n\
+             try { localStorage.setItem('quizloom:' + title, data); } catch (e) {}",
         );
-        let _ = ev.send(json);
+        let _ = ev.send((EXAM_TITLE, json));
     }
 }
 
@@ -449,11 +450,7 @@ fn Home(mut state: Signal<AppState>, mut screen: Signal<Screen>, chat_active: Si
         .filter(|x| x.idx < x.queue.len())
         .map(|x| (x.title.clone(), x.idx + 1, x.queue.len()));
     let total = bank().len();
-    let quick_size = EXAM_ROUNDS
-        .iter()
-        .map(|round| questions_in_round(round).count())
-        .max()
-        .unwrap_or(0);
+    let quick_size = total.min(10);
 
     let mut start = move |title: String, ids: Vec<String>| {
         let mut st = state.write();
@@ -466,7 +463,7 @@ fn Home(mut state: Signal<AppState>, mut screen: Signal<Screen>, chat_active: Si
     rsx! {
         div { class: "screen home",
             header { class: "hero",
-                div { class: "hero-kicker", "{EXAM_TITLE} · 학습용 예제" }
+                div { class: "hero-kicker", "{EXAM_TITLE} · 자체 제작 연습문제" }
                 h1 { "quizloom_linuxy" }
                 div { class: "hero-sub", "{EXAM_ROUNDS.len()}회차 · 총 {total}문항" }
             }
@@ -987,7 +984,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
-    fn sample_bank_supports_distinct_complete_practice_rounds() {
+    fn bank_supports_distinct_complete_practice_rounds() {
         assert!(!bank().is_empty());
         assert_eq!(EXAM_ROUNDS.iter().collect::<BTreeSet<_>>().len(), EXAM_ROUNDS.len());
 
