@@ -1,0 +1,10 @@
+[application]
+name = "quizloom_linuxy"
+android_manifest = "android/AndroidManifest.xml"
+android_min_sdk_version = 26
+
+[web.app]
+title = "quizloom_linuxy · 문제 연습"
+
+[bundle]
+identifier = "dev.quizloom.linuxy"

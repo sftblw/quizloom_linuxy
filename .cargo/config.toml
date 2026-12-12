@@ -1,0 +1,7 @@
+[target.aarch64-linux-android]
+linker = "tools/link-arm64.cmd"
+
+[target.x86_64-linux-android]
+linker = "tools/link-x86_64.cmd"
+
+# ring/openssl-sys build scripts need a C compiler for the target.
