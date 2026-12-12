@@ -32,7 +32,11 @@
 | :---: | :---: | :---: |
 | [![진단 문제를 이어 풀 수 있는 홈 화면](screenshots/home.png)](screenshots/home.png) | [![umask 문제의 정답과 해설](screenshots/answer.png)](screenshots/answer.png) | [![파일과 권한을 정리한 요약표](screenshots/notes.png)](screenshots/notes.png) |
 
-웹 버전을 모바일 크기(412 × 900)로 캡처했습니다. 이미지를 누르면 크게 볼 수 있습니다.
+| AI 질답 · `chmod 754` 권한 계산 | Mermaid · `vi`에서 `p`와 `P`의 차이 |
+| :---: | :---: |
+| [![AI가 소유자와 그룹, 기타 사용자의 권한을 표로 설명하는 화면](screenshots/ai-chat.png)](screenshots/ai-chat.png) | [![7번째 줄에서 yy로 복사한 줄이 p와 P에 따라 어디에 붙는지 보여 주는 흐름도](screenshots/mermaid.png)](screenshots/mermaid.png) |
+
+웹 버전을 모바일 크기로 캡처했습니다. 마지막 두 장은 AI를 연결한 개발용 빌드의 실제 대화입니다. 이미지를 누르면 크게 볼 수 있습니다.
 
 ## 지원 범위
 
